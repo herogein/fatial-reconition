@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Recognition & Support App</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-smile-beam"></i>
+                <span>EmotionAI</span>
+            </div>
+            <div class="nav-links">
+                <button class="nav-btn active" onclick="showSection('dashboard')">
+                    <i class="fas fa-home"></i> Dashboard
+                </button>
+                <button class="nav-btn" onclick="showSection('history')">
+                    <i class="fas fa-history"></i> History
+                </button>
+                <button class="nav-btn" onclick="showSection('settings')">
+                    <i class="fas fa-cog"></i> Settings
+                </button>
+            </div>
+            <div class="user-menu">
+                <div id="current-user-display" class="user-display-small hidden">
+                    <div class="user-avatar-small" id="current-user-avatar">U</div>
+                    <span id="current-user-name">User</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="main-container">
+        <!-- Dashboard Section -->
+        <section id="dashboard-section" class="section active">
+            <div class="section-header">
+                <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+                <p>Real-time emotion recognition and support</p>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Camera Feed -->
+                <div class="card card-wide">
+                    <div class="card-header">
+                        <i class="fas fa-video"></i>
+                        <h2>Live Camera Feed</h2>
+                        <div class="card-actions">
+                            <button class="btn btn-icon" onclick="toggleCamera()" id="camera-toggle">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                            <button class="btn btn-icon" onclick="toggleFullscreen()">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-content">
+                        <div class="video-container">
+                            <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Live Camera Feed">
+                            <div class="video-overlay">
+                                <div class="camera-controls">
+                                    <button class="btn btn-primary" onclick="captureForRecognition()">
+                                        <i class="fas fa-user-check"></i> Recognize Me
+                                    </button>
+                                    <button class="btn btn-success" onclick="showRegistrationModal()">
+                                        <i class="fas fa-user-plus"></i> Register New User
+                                    </button>
+                                </div>
+                                <div id="recognition-status">
+                                    <span class="loading hidden"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Info -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-user"></i>
+                        <h2>User Information</h2>
+                    </div>
+                    <div class="card-content">
+                        <div id="user-info-container">
+                            <div id="no-user-info" class="user-info-empty">
+                                <div class="empty-state">
+                                    <i class="fas fa-user-slash"></i>
+                                    <h3>No User Recognized</h3>
+                                    <p>Click "Recognize Me" to identify yourself</p>
+                                </div>
+                            </div>
+                            <div id="user-info" class="user-info-detailed hidden">
+                                <div class="user-avatar-large" id="user-avatar-large">U</div>
+                                <div class="user-details">
+                                    <h3 id="user-name">Unknown User</h3>
+                                    <p><i class="fas fa-chart-line"></i> Confidence: <span id="user-confidence">0%</span></p>
+                                    <p><i class="fas fa-clock"></i> Last seen: <span id="last-seen">Just now</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emotion Detection -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-smile"></i>
+                        <h2>Current Emotion</h2>
+                    </div>
+                    <div class="card-content">
+                        <div id="emotion-detection-container">
+                            <div id="no-emotion-detected" class="emotion-empty">
+                                <div class="empty-state">
+                                    <i class="fas fa-eye"></i>
+                                    <h3>Waiting...</h3>
+                                    <p>Look at the camera to detect emotion</p>
+                                </div>
+                            </div>
+                            <div id="emotion-detected" class="emotion-detailed hidden">
+                                <div class="emotion-display" id="emotion-display">
+                                    <div class="emotion-icon-large" id="emotion-icon-large">😐</div>
+                                    <div class="emotion-details">
+                                        <h3 id="emotion-title">Neutral</h3>
+                                        <div class="confidence-meter">
+                                            <div class="confidence-fill" id="emotion-confidence-bar"></div>
+                                        </div>
+                                        <p class="confidence-text">Confidence: <span id="emotion-confidence-text">0%</span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suggestions -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-lightbulb"></i>
+                        <h2>Suggestions & Support</h2>
+                    </div>
+                    <div class="card-content">
+                        <div id="suggestions-container">
+                            <div class="empty-state">
+                                <i class="fas fa-comment-medical"></i>
+                                <h3>Personalized Suggestions</h3>
+                                <p>Your suggestions will appear here once recognized</p>
+                            </div>
+                            <div id="suggestions-list" class="hidden">
+                                <!-- Suggestions will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emotion Chart -->
+                <div class="card card-wide">
+                    <div class="card-header">
+                        <i class="fas fa-chart-bar"></i>
+                        <h2>Emotion Analysis</h2>
+                    </div>
+                    <div class="card-content">
+                        <div class="chart-container">
+                            <canvas id="emotion-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- History Section -->
+        <section id="history-section" class="section">
+            <div class="section-header">
+                <h1><i class="fas fa-history"></i> Emotion History</h1>
+                <p>Track your emotional patterns over time</p>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Recent Emotions</h2>
+                    <div class="card-actions">
+                        <button class="btn btn-primary" onclick="exportHistory()" id="export-btn">
+                            <i class="fas fa-download"></i> Export CSV
+                        </button>
+                        <button class="btn" onclick="refreshHistory()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="card-content">
+                    <div id="history-filters" class="filters">
+                        <div class="filter-group">
+                            <label for="time-filter">Time Range:</label>
+                            <select id="time-filter" onchange="filterHistory()">
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                                <option value="all">All Time</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="history-container">
+                        <div class="empty-state">
+                            <i class="fas fa-chart-line"></i>
+                            <h3>No History Available</h3>
+                            <p>Emotion history will appear here once you're recognized</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Section -->
+        <section id="settings-section" class="section">
+            <div class="section-header">
+                <h1><i class="fas fa-cog"></i> Settings</h1>
+                <p>Configure your emotion tracking preferences</p>
+            </div>
+
+            <div class="settings-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-user-cog"></i>
+                        <h2>User Settings</h2>
+                    </div>
+                    <div class="card-content">
+                        <div class="settings-form">
+                            <div class="form-group">
+                                <label for="auto-recognition">
+                                    <i class="fas fa-robot"></i> Auto Recognition
+                                </label>
+                                <label class="switch">
+                                    <input type="checkbox" id="auto-recognition" checked>
+                                    <span class="slider"></span>
+                                </label>
+                                <small>Automatically recognize faces when camera is on</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="show-suggestions">
+                                    <i class="fas fa-lightbulb"></i> Show Suggestions
+                                </label>
+                                <label class="switch">
+                                    <input type="checkbox" id="show-suggestions" checked>
+                                    <span class="slider"></span>
+                                </label>
+                                <small>Display personalized emotion suggestions</small>
+                            </div>
+                            <button class="btn btn-primary" onclick="saveSettings()">
+                                <i class="fas fa-save"></i> Save Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-users"></i>
+                        <h2>Registered Users</h2>
+                    </div>
+                    <div class="card-content">
+                        <div id="users-list-container">
+                            <div class="empty-state">
+                                <i class="fas fa-users"></i>
+                                <h3>No Users Registered</h3>
+                                <p>Register users using the "Register New User" button</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-info-circle"></i>
+                        <h2>About</h2>
+                    </div>
+                    <div class="card-content">
+                        <div class="about-info">
+                            <h3><i class="fas fa-heart"></i> EmotionAI</h3>
+                            <p>Version 1.0.0</p>
+                            <p>Real-time emotion recognition with personalized support</p>
+                            <div class="features-list">
+                                <p><i class="fas fa-check-circle"></i> Real-time emotion detection</p>
+                                <p><i class="fas fa-check-circle"></i> Face recognition</p>
+                                <p><i class="fas fa-check-circle"></i> Personalized suggestions</p>
+                                <p><i class="fas fa-check-circle"></i> Emotion history tracking</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Registration Modal -->
+    <div class="modal" id="registration-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> Register New User</h3>
+                <button class="modal-close" onclick="hideRegistrationModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Look directly at the camera and enter your name:</p>
+                <div class="form-group">
+                    <label for="register-name"><i class="fas fa-user"></i> Full Name</label>
+                    <input type="text" id="register-name" placeholder="Enter your name" autocomplete="off">
+                </div>
+                <div class="capture-preview" id="capture-preview">
+                    <div class="preview-placeholder">
+                        <i class="fas fa-user"></i>
+                        <p>Face preview will appear here</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success" onclick="captureForRegistration()">
+                    <i class="fas fa-camera"></i> Capture & Register
+                </button>
+                <button class="btn btn-secondary" onclick="hideRegistrationModal()">
+                    Cancel
+                </button>
+            </div>
+            <div id="registration-status" class="status-message"></div>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notification-container"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Processing...</p>
+        </div>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
