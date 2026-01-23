@@ -90,9 +90,11 @@ function initApp() {
     initEmotionChart();
     initEventListeners();
     
-    // Start auto recognition if enabled
-    if (AppState.settings.autoRecognition) {
-        startAutoRecognition();
+// Start Camera immediately
+    if (AppState.cameraActive) {
+        // Toggle false first so the toggle function starts it up correctly
+        AppState.cameraActive = false; 
+        toggleCamera();
     }
     
     // Load registered users
@@ -154,17 +156,40 @@ function showSection(sectionId) {
 }
 
 // Camera Controls
-function toggleCamera() {
+async function toggleCamera() {
     AppState.cameraActive = !AppState.cameraActive;
     
     if (AppState.cameraActive) {
-        elements.videoFeed.src = "/video_feed";
-        elements.cameraToggle.innerHTML = '<i class="fas fa-pause"></i>';
-        showNotification('Camera activated', 'info');
+        try {
+            // Ask browser for camera access
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { width: 640, height: 480 } 
+            });
+            
+            // Connect stream to the video element
+            elements.videoFeed.srcObject = stream;
+            elements.cameraToggle.innerHTML = '<i class="fas fa-pause"></i>';
+            showNotification('Camera activated', 'info');
+            
+            // Start analyzing frames
+            startAutoRecognition();
+            
+        } catch (err) {
+            console.error("Camera Error:", err);
+            showNotification('Could not access camera. Please allow permissions.', 'error');
+            AppState.cameraActive = false;
+        }
     } else {
-        elements.videoFeed.src = "";
+        // Stop the camera
+        const stream = elements.videoFeed.srcObject;
+        if (stream) {
+            const tracks = stream.getTracks();
+            tracks.forEach(track => track.stop());
+        }
+        elements.videoFeed.srcObject = null;
         elements.cameraToggle.innerHTML = '<i class="fas fa-play"></i>';
         showNotification('Camera paused', 'warning');
+        stopAutoRecognition();
     }
 }
 

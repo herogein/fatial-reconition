@@ -67,8 +67,8 @@
                     </div>
                     <div class="card-content">
                         <div class="video-container">
-                            <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Live Camera Feed">
-                            <div class="video-overlay">
+                            <video id="video-feed" autoplay playsinline muted></video>
+                            <canvas id="video-canvas" class="hidden"></canvas>                            <div class="video-overlay">
                                 <div class="camera-controls">
                                     <button class="btn btn-primary" onclick="captureForRecognition()">
                                         <i class="fas fa-user-check"></i> Recognize Me

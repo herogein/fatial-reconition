@@ -671,3 +671,13 @@ input:checked + .slider:before {
         width: 100%;
     }
 }
+video#video-feed {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1); /* Mirror the video like a selfie */
+}
+
+#video-canvas {
+    display: none;
+}
