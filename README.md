@@ -18,5 +18,5 @@ A real-time facial emotion recognition application with user registration and pe
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/houssam-boutoto/emotion-app.git
+git clone https://github.com/herogein/fatial-reconition.git
 cd emotion-app
